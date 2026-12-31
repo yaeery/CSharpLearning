@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<PropertyGroup>
+<TargetFramework>net10.0</TargetFramework>
+<ImplicitUsings>enable</ImplicitUsings>
+<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+<InvariantGlobalization>true</InvariantGlobalization>
+<PublishTrimmed>false</PublishTrimmed>
+<DebugType>none</DebugType>
+<CompressionEnabled>false</CompressionEnabled>
+</PropertyGroup>
+<ItemGroup>
+<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16"/>
+<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0"/>
+<RefFile Include="System.Runtime;System.Console;System.Collections;System.Linq"/>
+<EmbeddedResource Include="@(RefFile->'$(NetCoreTargetingPackRoot)/Microsoft.NETCore.App.Ref/10.0.16/ref/net10.0/%(Identity).dll')" LogicalName="%(Filename)%(Extension)" />
+</ItemGroup>
+</Project>

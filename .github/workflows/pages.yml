@@ -1,0 +1,56 @@
+name: CSharpLingo Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: ./build.ps1
+      - run: node tests/scan.cjs
+      - run: npm install --prefix .tools playwright-core@1.66.1
+      - run: node tests/browser.cjs
+      - run: node tests/accounts.cjs
+      - run: node tests/isolation.cjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: out/ui/wwwroot
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  smoke:
+    needs: deploy
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --prefix .tools playwright-core@1.66.1
+      - run: node tests/browser.cjs --pages

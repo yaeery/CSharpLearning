@@ -1,0 +1,6 @@
+.dotnet/
+.tools/
+bin/
+obj/
+node_modules/
+out/

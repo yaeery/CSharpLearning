@@ -1,0 +1,77 @@
+@using CSharpLingo.Services
+@using CSharpLingo.Core
+@implements IDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<section>
+<h2>Проверка GitHub</h2>
+<p>Только для нового тестового CSharpLearningData. Сохранение создаёт коммит. Данные видны всем участникам.</p>
+@if (session.Id==0)
+{
+    <p>Classic PAT с repo даёт широкие права. Используйте отдельный учебный аккаунт. Токен действует до выхода или перезагрузки страницы в этом приложении.</p>
+    <label>Владелец репозитория <input id="owner" @bind="owner" /></label>
+    <label>Classic PAT <input id="pat" type="password" autocomplete="off" /></label>
+    <button disabled="@busy" @onclick="()=>Perform(Connect)">Войти и прочитать</button>
+}
+else
+{
+    <p id="account">@session.Login · users/@(session.Id).json</p>
+    <p id="summary">Попыток: @profile.Attempts.Count · XP: @profile.Experience · SHA: @(sha??"нет")</p>
+    <button disabled="@(busy || pending!=null)" @onclick="()=>Perform(Refresh)">Прочитать</button>
+    <button disabled="@busy" @onclick="()=>Perform(Save)">@(pending!=null?"Повторить запись":"Записать тестовую попытку")</button>
+    <button disabled="@busy" @onclick="Dispose">Выйти</button>
+}
+<p id="status" role="status">@status</p>
+</section>
+@code {
+    GitHubSession session=null!;
+    string owner="yaeery",status="";
+    Profile profile=new(0);
+    string? sha;
+    Guid? pending;
+    bool busy;
+    protected override void OnInitialized()=>session=new(Http);
+    public void Dispose(){
+        session.Dispose();
+        profile=new(0); sha=null; pending=null; status=""; owner="yaeery";
+    }
+    async Task Perform(Func<Task> action){
+        if(busy)return;
+        busy=true;
+        status="Запрос к GitHub…";
+        try{await action();}
+        catch(UnauthorizedAccessException e){if(session.Id==0)Dispose();status=e.Message;}
+        catch(HttpRequestException e){status=e.StatusCode is {} code ? $"GitHub HTTP {(int)code}" :
+            e.Message.StartsWith("Лимит") ? e.Message : "Проверьте соединение и доступ к API.";}
+        catch{status="Проверьте владельца, токен и формат тестового профиля.";}
+        finally{busy=false;}
+    }
+    async Task Connect(){
+        await session.Connect(owner.Trim(),await JS.InvokeAsync<string>("takePassword"));
+        profile=new(session.Id);
+        await Refresh();
+    }
+    async Task Refresh(){
+        var snapshot=await session.Read();
+        profile=snapshot.Value??new(session.Id);
+        sha=snapshot.Sha;
+        status=sha==null?"Файл отсутствует. Запишите первую попытку.":"Прочитано";
+    }
+    async Task Save(){
+        pending??=Guid.NewGuid();
+        var id=pending.Value;
+        profile.Attempts.TryAdd(id,new(id,"probe",true,DateTimeOffset.UtcNow));
+        profile.Lessons.Add("probe");
+        profile.Rewards["probe"]=10;
+        var written=await session.Sync(profile,sha);
+        var snapshot=await session.Read();
+        if(snapshot.Value==null || !written.Attempts.Keys.All(snapshot.Value.Attempts.ContainsKey)
+            || !written.Lessons.IsSubsetOf(snapshot.Value.Lessons) || snapshot.Value.Rewards.GetValueOrDefault("probe")!=10)
+            throw new InvalidDataException();
+        profile=snapshot.Value;
+        sha=snapshot.Sha;
+        pending=null;
+        status=$"Запись проверена чтением. Конфликтов: {session.Conflicts}. Попытка {id}";
+    }
+}
