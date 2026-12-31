@@ -23,7 +23,8 @@ foreach($pair in @(@('CSharpLingo.Runner','runner'),@('CSharpLingo','ui'))){
 }
 $web="$PWD/out/ui/wwwroot"
 $index="$web/index.html"
-[IO.File]::WriteAllText($index,([IO.File]::ReadAllText($index).Replace('href="/"','href="/CSharpLearning/"')))
+$runnerHash=(Get-FileHash "$web/runner.js" -Algorithm SHA256).Hash
+[IO.File]::WriteAllText($index,([IO.File]::ReadAllText($index).Replace('href="/"','href="/CSharpLearning/"').Replace('src="runner.js"', ('src="runner.js?v='+$runnerHash+'"'))))
 New-Item -ItemType Directory -Force "$web/runner" | Out-Null
 $assets=Get-ChildItem out/runner/wwwroot/_framework -File | Where-Object Extension -In '.wasm','.js'
 $assets | Copy-Item -Destination "$web/runner"

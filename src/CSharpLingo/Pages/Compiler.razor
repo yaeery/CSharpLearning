@@ -1,0 +1,24 @@
+@page "/compiler"
+
+@inject IJSRuntime JS
+<PageTitle>CSharpLingo · Проверка C#</PageTitle>
+<main class="compiler"><a class="muted" href="./">← К курсу</a>
+<h1>Редактор C#</h1>
+<p>Введите синхронную программу C#. На компиляцию и выполнение отводится 5 секунд.</p>
+<textarea aria-label="Код C#" rows="12"  spellcheck="false" @bind="source"></textarea>
+<button class="primary" @onclick="Run" disabled="@busy">Запустить</button>
+<pre aria-live="polite">@output</pre>
+
+</main>
+@code {
+    string source = "using System;\nusing System.Linq;\n\nConsole.WriteLine(Enumerable.Range(1, 5).Sum());";
+    string output = "";
+    bool busy;
+    async Task Run(){
+        busy = true;
+        output = "Загрузка среды и выполнение…";
+        try { output = await JS.InvokeAsync<string>("executeCode",source); }
+        catch(JSException) { output = "Техническая ошибка приложения. Повторите запуск или обновите страницу."; }
+        finally { busy = false; }
+    }
+}

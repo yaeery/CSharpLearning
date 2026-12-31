@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <link rel="icon" href="icon-192.png" /><title>CSharpLingo</title>
+    <link rel="icon" href="bot.svg" /><title>CSharpLingo</title>
 
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
@@ -16,11 +16,7 @@
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="loader">CSharpLingo</div>
     </div>
 
     <div id="blazor-error-ui">
@@ -29,6 +25,7 @@
         <span class="dismiss">×</span>
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+<script src="progress.js"></script>
 <script src="runner.js"></script></body>
 
 </html>

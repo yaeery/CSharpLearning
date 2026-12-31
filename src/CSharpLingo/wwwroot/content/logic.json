@@ -1,0 +1,278 @@
+{
+  "steps": [
+    {
+      "type": "theory",
+      "title": "Вопросы с двумя ответами",
+      "text": "Лампа может быть включена или выключена. Дверь открыта или закрыта. Пользователь в сети или вне сети. Для ответа на такой вопрос подходит логический тип bool.\n\nВозможны только true (истина, да) и false (ложь, нет). Числа 0 и 1 вместо них использовать нельзя. В коде пиши эти слова строчными английскими буквами без кавычек. Консоль покажет True или False с заглавной буквы.",
+      "code": "bool isOnline = true;\nbool isOpen = false;\nbool hasAccess = true;",
+      "parts": {
+        "isOnline": "Пользователь в сети.",
+        "isOpen": "Дверь закрыта.",
+        "hasAccess": "Доступ разрешён."
+      }
+    },
+    {
+      "type": "choice",
+      "id": "logic-1",
+      "title": "Какие два значения принимает bool в коде?",
+      "options": [
+        "0 и 1",
+        "true и false",
+        "\"true\" и \"false\"",
+        "True и False"
+      ],
+      "answer": "true и false",
+      "hint": "Вспомни регистр и отсутствие кавычек.",
+      "explanation": "Оба значения пишутся со строчной буквы."
+    },
+    {
+      "type": "choice",
+      "id": "logic-2",
+      "title": "Как правильно создать логическую переменную?",
+      "options": [
+        "bool ready = True;",
+        "bool ready = \"true\";",
+        "bool ready = true;",
+        "bool ready = 1;"
+      ],
+      "answer": "bool ready = true;",
+      "hint": "Ищи слово со строчной буквы без кавычек.",
+      "explanation": "Значение true означает, что условие выполнено."
+    },
+    {
+      "id": "logic-3",
+      "type": "fix",
+      "title": "Открытая дверь",
+      "text": "Дверь открыта. Исправь значение переменной isOpen типа bool и выведи его.",
+      "code": "bool isOpen = \"true\";\nConsole.WriteLine(isOpen);",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "True",
+          "name": "isOpen"
+        }
+      ],
+      "answer": "True",
+      "hint": "Кавычки превращают значение в текст.",
+      "explanation": "Для bool запиши true без кавычек."
+    },
+    {
+      "id": "logic-4",
+      "type": "fix",
+      "title": "Пользователь в сети",
+      "text": "Замени число значением bool, которое означает «да». Выведи переменную isOnline.",
+      "code": "bool isOnline = 1;\nConsole.WriteLine(isOnline);",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "True",
+          "name": "isOnline"
+        }
+      ],
+      "answer": "True",
+      "hint": "Вместо 1 напиши логическое значение со строчной буквы.",
+      "explanation": "Для bool число 1 не заменяет true."
+    },
+    {
+      "id": "logic-5",
+      "type": "write",
+      "title": "Горит ли лампа?",
+      "text": "Лампа включена. Создай переменную isLightOn типа bool и выведи её значение.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "True",
+          "name": "isLightOn"
+        }
+      ],
+      "answer": "True",
+      "hint": "Подумай, ответ на вопрос в имени переменной — да или нет.",
+      "explanation": "В коде true, в консоли True."
+    },
+    {
+      "id": "logic-6",
+      "type": "write",
+      "title": "Открыта ли дверь?",
+      "text": "Дверь закрыта. Создай переменную isOpen типа bool и выведи её значение.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "False",
+          "name": "isOpen"
+        }
+      ],
+      "answer": "False",
+      "hint": "Подумай, ответ на вопрос в имени переменной — да или нет.",
+      "explanation": "В коде false, в консоли False."
+    },
+    {
+      "id": "logic-7",
+      "type": "write",
+      "title": "В сети ли пользователь?",
+      "text": "Пользователь сейчас в сети. Создай переменную isOnline типа bool и выведи её значение.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "True",
+          "name": "isOnline"
+        }
+      ],
+      "answer": "True",
+      "hint": "Подумай, ответ на вопрос в имени переменной — да или нет.",
+      "explanation": "В коде true, в консоли True."
+    },
+    {
+      "type": "theory",
+      "title": "Значение, текст или число?",
+      "text": "Переменная value хранит логическое значение, переменная text — четыре буквы, а переменная number — число. В C# нельзя напрямую использовать числа 0 и 1 вместо false и true.\n\nПри выводе bool консоль начинает слово с заглавной буквы. В коде значения по-прежнему пишутся со строчной. У строки регистр останется таким, как ты его записал.",
+      "code": "bool value = true;\nstring text = \"true\";\nint number = 1;\n\nConsole.WriteLine(true);\nConsole.WriteLine(false);",
+      "output": "True\nFalse"
+    },
+    {
+      "type": "choice",
+      "id": "logic-8",
+      "title": "Какой тип у литерала \"true\"?",
+      "options": [
+        "char",
+        "string",
+        "int",
+        "bool"
+      ],
+      "answer": "string",
+      "hint": "Здесь есть двойные кавычки.",
+      "explanation": "В кавычках находится строка."
+    },
+    {
+      "type": "output",
+      "id": "logic-9",
+      "title": "Что появится в консоли?",
+      "options": [
+        "false",
+        "False",
+        "0",
+        "\"false\""
+      ],
+      "answer": "False",
+      "hint": "Вспомни, как консоль показывает bool.",
+      "explanation": "Логическое значение выводится с заглавной буквы.",
+      "code": "Console.WriteLine(false);"
+    },
+    {
+      "id": "logic-10",
+      "type": "write",
+      "title": "Есть ли ключ?",
+      "text": "У игрока нет ключа. Создай переменную hasKey типа bool и выведи её значение.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "False",
+          "name": "hasKey"
+        }
+      ],
+      "answer": "False",
+      "hint": "Подумай, ответ на вопрос в имени переменной — да или нет.",
+      "explanation": "В коде false, в консоли False."
+    },
+    {
+      "id": "logic-11",
+      "type": "write",
+      "title": "Работает ли двигатель?",
+      "text": "Автомобиль заведён. Создай переменную isEngineRunning типа bool и выведи её значение.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "True",
+          "name": "isEngineRunning"
+        }
+      ],
+      "answer": "True",
+      "hint": "Подумай, ответ на вопрос в имени переменной — да или нет.",
+      "explanation": "В коде true, в консоли True."
+    },
+    {
+      "id": "logic-12",
+      "type": "write",
+      "title": "Товар в наличии?",
+      "text": "Склад пуст. Создай переменную isAvailable типа bool и выведи её значение.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "False",
+          "name": "isAvailable"
+        }
+      ],
+      "answer": "False",
+      "hint": "Подумай, ответ на вопрос в имени переменной — да или нет.",
+      "explanation": "В коде false, в консоли False."
+    },
+    {
+      "id": "logic-13",
+      "type": "write",
+      "title": "Два выключателя",
+      "text": "Создай две переменные типа bool с противоположными значениями. Первый выключатель включён, второй выключен. Выведи состояния по одному на строке.",
+      "rules": [
+        {
+          "type": "bool",
+          "value": "True"
+        },
+        {
+          "type": "bool",
+          "value": "False"
+        }
+      ],
+      "answer": "True\nFalse",
+      "hint": "Проверь типы и значения. Для каждой переменной нужна отдельная команда вывода с её именем.",
+      "explanation": "Каждое значение сохранено в отдельной переменной. Вывод идёт в порядке команд Console.WriteLine."
+    },
+    {
+      "id": "logic-14",
+      "type": "write",
+      "title": "Профиль игрока",
+      "text": "Сохрани имя игрока Nova (string), уровень 7 (int) и подключение к серверу (bool, игрок подключён). Выведи значения по порядку на отдельных строках.",
+      "rules": [
+        {
+          "type": "string",
+          "value": "Nova"
+        },
+        {
+          "type": "int",
+          "value": "7"
+        },
+        {
+          "type": "bool",
+          "value": "True"
+        }
+      ],
+      "answer": "Nova\n7\nTrue",
+      "hint": "Проверь типы и значения. Для каждой переменной нужна отдельная команда вывода с её именем.",
+      "explanation": "Каждое значение сохранено в отдельной переменной. Вывод идёт в порядке команд Console.WriteLine."
+    },
+    {
+      "id": "logic-15",
+      "type": "write",
+      "title": "Товар со скидкой",
+      "text": "Создай четыре переменные. Название — Рюкзак (string), цена — 1499.90 (decimal), количество — 8 (int), скидка есть (bool). Выведи каждое значение на новой строке по порядку.",
+      "rules": [
+        {
+          "type": "string",
+          "value": "Рюкзак"
+        },
+        {
+          "type": "decimal",
+          "value": "1499.90"
+        },
+        {
+          "type": "int",
+          "value": "8"
+        },
+        {
+          "type": "bool",
+          "value": "True"
+        }
+      ],
+      "answer": "Рюкзак\n1499.90\n8\nTrue",
+      "hint": "Проверь типы и значения. Для каждой переменной нужна отдельная команда вывода с её именем.",
+      "explanation": "Каждое значение сохранено в отдельной переменной. Вывод идёт в порядке команд Console.WriteLine."
+    }
+  ]
+}

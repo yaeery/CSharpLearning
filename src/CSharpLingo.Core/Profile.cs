@@ -8,7 +8,7 @@ public record Profile(long UserId)
     public Dictionary<string,int> Rewards { get; init; } = [];
     public Dictionary<Guid,Attempt> Attempts { get; init; } = [];
     [System.Text.Json.Serialization.JsonIgnore]
-    public int Experience => Rewards.Values.Sum();
+    public int Experience => Rewards.Where(pair=>pair.Key!="probe").Sum(pair=>pair.Value);
 
     public Profile Merge(Profile other)
     {

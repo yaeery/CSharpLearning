@@ -1,0 +1,57 @@
+{
+  "title": "Основы C#",
+  "lessons": [
+    {
+      "id": "hello",
+      "title": "Знакомство с C# и первая программа",
+      "file": "hello.json"
+    },
+    {
+      "id": "variables",
+      "title": "Что такое переменная",
+      "section": "Переменные",
+      "file": "variables.json"
+    },
+    {
+      "id": "types",
+      "title": "Целочисленные типы данных",
+      "file": "integers.json",
+      "section": "Переменные"
+    },
+    {
+      "id": "fractions",
+      "title": "Дробные числа — float, double, decimal",
+      "section": "Переменные",
+      "file": "fractions.json"
+    },
+    {
+      "id": "characters",
+      "title": "Символы — char",
+      "section": "Переменные",
+      "file": "characters.json"
+    },
+    {
+      "id": "strings",
+      "title": "Строки — string",
+      "section": "Переменные",
+      "file": "strings.json"
+    },
+    {
+      "id": "logic",
+      "title": "Логический тип — bool",
+      "section": "Переменные",
+      "file": "logic.json"
+    },
+    {
+      "id": "mixed",
+      "title": "Совместное использование типов",
+      "section": "Переменные",
+      "file": "mixed.json"
+    },
+    {
+      "id": "math",
+      "title": "Арифметические операции",
+      "section": "Переменные"
+    }
+  ]
+}

@@ -1,24 +1,239 @@
-@page "/compiler"
 @page "/"
-@inject IJSRuntime JS
-<PageTitle>CSharpLingo · Проверка C#</PageTitle>
-<main>
-<h1>CSharpLingo · Локальный прототип</h1>
-<p>Введите синхронную программу C#. На компиляцию и выполнение отводится 5 секунд.</p>
-<textarea aria-label="Код C#" rows="12" style="width:95%;font:16px monospace" spellcheck="false" @bind="source"></textarea>
-<button @onclick="Run" disabled="@busy">Запустить</button>
-<pre aria-live="polite">@output</pre>
-<GitHubProbe />
-</main>
-@code {
-    string source = "using System;\nusing System.Linq;\n\nConsole.WriteLine(Enumerable.Range(1, 5).Sum());";
-    string output = "";
-    bool busy;
-    async Task Run(){
-        busy = true;
-        output = "Загрузка среды и выполнение…";
-        try { output = await JS.InvokeAsync<string>("executeCode",source); }
-        catch(JSException) { output = "Ошибка загрузки среды выполнения."; }
-        finally { busy = false; }
+@using CSharpLingo.Core
+<PageTitle>CSharpLingo · Курс C#</PageTitle>
+
+<header>
+  <div class="bar">
+    <div class="brand"><span class="logo">&lt;/&gt;</span>CSharp<span>Lingo</span></div>
+    @if(screen=="login"){
+        <a class="quiet" href="compiler/">Редактор C# ↗</a>
+    }else if(screen=="lesson"){
+        <button id="leave" class="quiet" disabled="@busy" @onclick="ExitLesson">Выйти из урока ×</button>
+    }else{
+        <div class="account">
+          <span class="xp">ϟ @Profile.Experience XP</span>
+          <span class="user" id="account">@@@github.Login</span>
+          <button @onclick="Logout" disabled="@busy" class="quiet">Выйти</button>
+        </div>
     }
+  </div>
+</header>
+@if(screen!="login" && (localError||error.Length>0)){
+  <div class="notice" role="alert">
+    @if(localError){<span>Локальная запись не удалась. Не закрывайте страницу.</span>}
+    @error
+    @if(github.Id!=0){<button class="quiet" @onclick="Retry" disabled="@busy">Повторить</button>}
+  </div>
+}
+@if(screen=="login"){
+  <main class="welcome">
+    <section class="intro">
+      <div class="eyebrow"><i></i> Курс для начинающих</div>
+      <h1 tabindex="-1">Твой первый<br/>код на <em>C#</em></h1>
+      <p>Разбирай короткие примеры, решай задачи и запускай программы прямо в браузере.</p>
+      <div class="space"><img src="bot.svg" alt="Робот Бит за ноутбуком"/></div>
+    </section>
+    <section class="panel login">
+      <svg class="github" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.25 1.85 1.25 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.31-5.46-1.34-5.46-5.96 0-1.32.47-2.4 1.24-3.24-.12-.3-.54-1.53.12-3.19 0 0 1.01-.32 3.3 1.24a11.5 11.5 0 0 1 6 0c2.29-1.56 3.3-1.24 3.3-1.24.66 1.66.24 2.89.12 3.19.77.84 1.24 1.92 1.24 3.24 0 4.63-2.81 5.65-5.48 5.95.43.37.81 1.11.81 2.24v3.31c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z"/></svg>
+      <h2>Вход через GitHub</h2>
+      <p>Войди, чтобы сохранять прогресс и продолжать с любого устройства.</p>
+      <form @onsubmit="Login" @onsubmit:preventDefault>
+        <label for="pat">Персональный токен GitHub</label>
+        <input id="pat" type="password" placeholder="ghp_••••••••••••••••" autocomplete="off" spellcheck="false" disabled="@busy"/>
+        @if(error!=""){<div class="error" role="alert">@error</div>}
+        <button class="primary" disabled="@busy" type="submit">@(busy?"Входим…":"Войти в курс") <span>→</span></button>
+      </form>
+      <small>Токен хранится только до выхода или обновления страницы.</small>
+      <details>
+        <summary>Как получить токен?</summary>
+        <p>Прими приглашение в CSharpLearningData. Открой <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">Tokens (classic) ↗</a>, выбери Generate new token (classic), короткий срок и право <code>repo</code>. Скопируй токен в поле выше. Отозвать его можно кнопкой Delete.</p>
+      </details>
+      <small>Право repo даёт широкий доступ к репозиториям. Используй отдельный учебный аккаунт.</small>
+    </section>
+  </main>
+}
+else if(screen=="map"){
+  <main class="map">
+    <section>
+      @{ int sectionNumber=0; }
+      @foreach(var section in course.Lessons.GroupBy(x=>x.Section??course.Title)){
+      var items=section.ToArray();
+      <div class="eyebrow"><i></i> Раздел @((++sectionNumber).ToString("00"))</div>
+      <h1 tabindex="-1">@section.Key</h1>
+      <div class="track">
+        @for(int j=0;j<items.Length;j++){
+            var item=items[j];
+            bool complete=Profile.Lessons.Contains(item.Id),open=Open(item);
+            var active=Active(item);
+            <button class="node @(complete?"done":open?"ready":"locked")" @onclick="()=>Start(item,restart:complete)" disabled="@(!open||busy)">
+              <span class="orb">
+                @if(complete){<span>✓</span>}else if(open){<span>▶</span>}else{<span class="lock"></span>}
+              </span>
+              <span class="nodeInfo">
+                <small>УРОК @(Array.IndexOf(course.Lessons,item)+1) · @(complete?"ПРОЙДЕН":open?"ДОСТУПЕН":item.File==null?"СКОРО":"ЗАБЛОКИРОВАН")</small>
+                <strong>@item.Title</strong>
+                @if(open&&!complete&&active){
+                  <small class="node-progress">Решено @materials[item.Id].Steps.Count(s=>s.Id!=null&&Profile.Rewards.ContainsKey(s.Id)) из @materials[item.Id].Count</small>
+                }
+                @if(open){<b>@(complete?"Пройти ещё раз":active?"Продолжить":"Начать урок") →</b>}
+              </span>
+            </button>
+            @if(complete && active){
+              <button class="quiet" style="margin-left:76px" disabled="@busy" @onclick="()=>Start(item)">Продолжить повтор →</button>
+            }
+        }
+      </div>
+      }
+    </section>
+    <aside>
+      <div class="panel overview">
+        <img src="bot.svg" alt="Бит"/>
+        <h2>Мой прогресс</h2>
+        <div class="row"><span>Пройдено уроков</span><strong>@Done из @course.Lessons.Length</strong></div>
+        <progress value="@Done" max="@course.Lessons.Length"></progress>
+        <div class="row"><span>Опыт</span><strong class="gold">@Profile.Experience XP</strong></div>
+        <small id="status">@(busy?"Сохраняем…":data.Dirty?"Есть локальные изменения":"✓ Прогресс синхронизирован")</small>
+      </div>
+      <a class="tool" target="_blank" rel="noopener" href="compiler/">Открыть редактор C# ↗</a>
+    </aside>
+  </main>
+}
+else if(screen=="result"){
+  <main class="result panel">
+    <img src="bot.svg" alt="Бит"/>
+    <div class="eyebrow">Урок пройден</div>
+    <h1 tabindex="-1">Отличная работа!</h1>
+    <p>@lesson.Title</p>
+    <div class="stats">
+      <div><strong>@Book.Count</strong>Заданий</div>
+      <div><strong>@Run.Errors</strong>Ошибок</div>
+      <div><strong class="gold">+@Run.Earned</strong>XP</div>
+    </div>
+    <button class="primary" disabled="@busy" @onclick='()=>Show("map")'>@(busy?"Сохраняем…":"К карте курса")</button>
+    <button class="quiet" disabled="@busy" @onclick="()=>Start(lesson,restart:true)">Пройти ещё раз</button>
+  </main>
+}
+else{
+  <main class="lesson">
+    <div class="row top"><span>@lesson.Title</span><span class="xp">ϟ @Profile.Experience XP</span></div>
+    <div class="progress"><progress max="@Book.Steps.Length" value="@(Run.Index+(Run.Passed?1:0))"></progress><small>@(Run.Index+1) / @Book.Steps.Length</small></div>
+    @if(preview!=null){
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <small>Просмотр · без XP и сохранения ответов</small>
+        <button class="quiet" disabled="@busy" @onclick="()=>Preview(-1)">Вернуться к заданию</button>
+      </div>
+    }
+    <section class="panel task" @key="Run.Index">
+      <div class="eyebrow"><i></i> @(Step.Type=="theory"?"Разбор":$"Задание {Solved+(Run.Passed?0:1)} из {Book.Count}")</div>
+      <h1 tabindex="-1">@Step.Title</h1>
+      @if(Step.Text!=null){<p class="copy">@Step.Text</p>}
+      @if(Step.Cells is {} cells){
+        <div class="pieces answer" aria-label="@cells">
+          @foreach(var ch in cells){<code class="cell">@(ch==' '?'␣':ch)</code>}
+        </div><small>Знак ␣ отмечает ячейку с пробелом.</small>
+      }
+      @if(Step.Table is {} table){
+        <div class="reference"><table>
+        <thead><tr>@foreach(var label in table[0]){<th>@label</th>}</tr></thead>
+        <tbody>@foreach(var row in table.Skip(1)){
+          <tr>@for(int k=0;k<row.Length;k++){<td data-label="@table[0][k]">@row[k]</td>}</tr>
+        }</tbody></table></div>
+      }
+      @if(Step.Samples is {} samples){
+        @foreach(var sample in samples){
+          <strong>@sample.Label</strong><pre>@sample.Code</pre><small>Консоль</small><pre>@sample.Output</pre>
+        }
+      }
+      @if(Step.Ranges is {} ranges){
+        <div class="numbers">
+        @if(Step.Diagram=="bytes"){
+          <small>1 квадрат = 1 байт</small>
+          @foreach(var row in ranges){
+            <div class="bytes"><code>@row.Type</code><span>@for(int k=0;k<row.Bytes;k++){<b></b>}</span>@row.Bytes @(row.Bytes==1?"байт":row.Bytes<5?"байта":"байт")</div>
+          }
+        }else if(Step.Diagram=="scale"){
+          @foreach(var row in ranges){
+            <code>@row.Type · @row.Bytes @(row.Bytes==1?"байт":"байта")</code>
+            <div class="axis"><span class="@(row.Min=="0"?"positive":"signed")"><b>@row.Min</b><b>@row.Max</b></span></div>
+          }
+          <small>Вертикальная черта показывает ноль.</small>
+        }else{
+          <table><thead><tr><th>Тип</th><th>Байт</th><th>Минимум</th><th>Максимум</th></tr></thead>
+          <tbody>@foreach(var row in ranges){
+            <tr><td><code>@row.Type</code></td><td>@row.Bytes</td><td data-label="Минимум">@row.Min</td><td data-label="Максимум">@row.Max</td></tr>
+          }</tbody></table>
+        }
+        </div>
+      }
+      @if(Step.Box is {} box){
+        <figure class="box-demo" aria-label="Переменная @box.Name хранит @box.Value">
+          <div class="parcel"><strong>@box.Value</strong><code>@box.Name</code></div>
+        </figure>
+      }
+      @if(Step.Examples is {} examples){
+        @foreach(var example in examples){
+          <div class="type-example">
+            <figure class="box-demo"><div class="parcel"><strong>@example.Value</strong><code>@example.Name</code></div></figure>
+            <div><code>@example.Type @example.Name = @example.Value;</code><p>@example.Description</p></div>
+          </div>
+        }
+      }
+      @if(Step.Program){
+        @if(Step.Type=="write" && Step.Code!=null){<div class="code"><small>C#</small><pre>@Step.Code</pre></div>}
+        <small>Нужный вывод</small><pre>@(Step.Answer==""?"(пустая строка)":Step.Answer==" "?"(один пробел)":Step.Answer)</pre>
+        <label for="program">Программа на C#</label>
+        <textarea id="program" autocapitalize="off" autocorrect="off" spellcheck="false" disabled="@(busy||Run.Passed)" rows="@(Step.Rules?.Length>3?16:5)" placeholder="// Напиши код здесь" value="@Run.Input" @oninput="e=>Choose(e.Value?.ToString()??string.Empty)"></textarea>
+        @if(output!=""){<small>Результат запуска</small><pre>@output</pre>}
+      }else if(Step.Code!=null){
+        <div class="code"><small>C#</small><pre>@Step.Code</pre></div>
+      }
+      @if(Step.Parts!=null){
+        <dl class="syntax">
+          @foreach(var part in Step.Parts){<div><dt><code>@part.Key</code></dt><dd>@part.Value</dd></div>}
+        </dl>
+      }
+      @if(Step.Output!=null){<small>Консоль</small><pre>@Step.Output</pre>}
+      @if(Step.Type is "choice" or "output" or "multi"){
+        <div class="options">
+          @foreach(var option in Step.Options!){
+            var selected=Step.Type=="multi"?Run.Input.Split('|').Contains(option):Run.Input==option;
+            <button class="option @(selected?"selected":"")" aria-pressed="@selected.ToString().ToLowerInvariant()" disabled="@(busy||Run.Passed)" @onclick="()=>SelectOption(option)"><span></span>@option</button>
+          }
+        </div>
+      }else if(Step.Type=="blank"){
+        <input id="blank" aria-label="Пропущенный фрагмент" placeholder="Введи ответ" autocomplete="off" disabled="@(busy||Run.Passed)" value="@Run.Input" @oninput="e=>Choose(e.Value?.ToString()??string.Empty)"/>
+      }else if(Step.Type=="order"){
+        <div class="pieces answer">
+          @if(Run.Parts.Count==0){<small>Здесь появится программа</small>}
+          @foreach(var i in Run.Parts){
+            <button disabled="@(busy||Run.Passed)" @onclick="()=>Part(i,true)">@Step.Options![i]</button>
+          }
+        </div>
+        <div class="pieces bank">
+          @for(int j=0;j<Step.Options!.Length;j++){
+            var i=j;
+            <button disabled="@(busy||Run.Passed||Run.Parts.Contains(i))" @onclick="()=>Part(i,false)">@Step.Options[i]</button>
+          }
+        </div>
+        <small>Нажми на выбранный фрагмент, чтобы убрать его.</small>
+      }
+      @if(busy&&Step.Program&&!Run.Passed){<small role="status">Компиляция и запуск в браузере…</small>}
+      @if(wrong||Run.Passed||feedback!=""){
+        <div role="status" class="feedback @(Run.Passed?"good":wrong?"bad":"technical")">
+          <strong>@(Run.Passed?"Верно!"+(awarded?" +10 XP":""):wrong?"Попробуй ещё раз":"Не удалось проверить")</strong>
+          <div>@(Run.Passed?Step.Explanation:wrong?Step.Hint:feedback)</div>
+        </div>
+      }
+      <div class="actions" style="gap:10px;flex-wrap:wrap">
+        @if(preview!=null){
+          <button class="quiet" disabled="@busy" @onclick="()=>Preview(Run.Index-1)">← Назад</button>
+        }
+        @if(Step.Type=="theory"||Run.Passed){
+          <button class="primary" disabled="@busy" id="next" @onclick="Next">@(Run.Index==Book.Steps.Length-1?(preview!=null?"Завершить просмотр":"К результатам"):"Далее") →</button>
+        }else{
+          <button class="primary" id="check" disabled="@(!CanCheck)" @onclick="Check">@(busy?"Проверяем…":Step.Program?"Запустить и проверить":"Проверить")</button>
+        }
+      </div>
+    </section>
+  </main>
 }

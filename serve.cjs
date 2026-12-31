@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{
    res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'});
    fs.createReadStream(path.join(root,'404.html')).pipe(res);return;
  }
- const mime={'.html':'text/html; charset=utf-8','.wasm':'application/wasm','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+ const mime={'.html':'text/html; charset=utf-8','.wasm':'application/wasm','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
  res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');
  fs.createReadStream(file).pipe(res);
 });

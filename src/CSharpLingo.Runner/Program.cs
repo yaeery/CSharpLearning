@@ -18,18 +18,22 @@ public static partial class Runner
     }
     static void Main() {}
     [JSExport]
-    public static string Run(string source)
+    public static string Run(string source, string rule)
     {
         try
         {
+            System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;
             var refs = new[] {"System.Runtime", "System.Console", "System.Collections", "System.Linq"}
                 .Select(name => MetadataReference.CreateFromStream(typeof(Runner).Assembly.GetManifestResourceStream(name + ".dll")!));
+            var tree=CSharpSyntaxTree.ParseText(source);
             var compilation = CSharpCompilation.Create("Exercise",
-                [CSharpSyntaxTree.ParseText(source)], refs,
+                [CSharpSyntaxTree.ParseText("global using System;"), tree], refs,
                 new CSharpCompilationOptions(OutputKind.ConsoleApplication, concurrentBuild:false));
             using var stream = new MemoryStream();
             var result = compilation.Emit(stream);
             if (!result.Success) return string.Join("\n", result.Diagnostics.Take(10));
+            if(rule!="null" && VariableCheck.Validate(compilation,tree,rule) is string message)
+                return message;
             var entry = Assembly.Load(stream.ToArray()).EntryPoint!;
             using var output = new Output();
             Console.SetOut(output);
@@ -37,6 +41,6 @@ public static partial class Runner
             entry.Invoke(null, entry.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
             return output.ToString();
         }
-        catch(Exception e) { return e.GetBaseException().ToString(); }
+        catch(TargetInvocationException e) { return e.GetBaseException().Message; }
     }
 }

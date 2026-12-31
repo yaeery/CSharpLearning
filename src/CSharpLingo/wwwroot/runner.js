@@ -7,18 +7,19 @@
 let runnerAssets;
 async function loadRunner(){
     const base = 'runner/';
-    const manifest = await (await fetch(base+'files.json')).json();
+    const manifest = await (await fetch(base+'files.json',{cache:'no-cache'})).json();
     const files = Object.fromEntries(await Promise.all(manifest.map(async name => {
-        const response = await fetch(base+name);
+        const response = await fetch(base+name,{cache:'no-cache'});
         if (!response.ok) throw Error(name);
         return [name, await response.arrayBuffer()];
     })));
     return files;
 }
-window.executeCode = async source => {
+async function runWorker(source,rule) {
+    const ruleJson=JSON.stringify(rule ?? null);
     runnerAssets ??= loadRunner().catch(error=>{runnerAssets=null;throw error});
     const files=await runnerAssets;
-    return new Promise(resolve => {
+    return new Promise((resolve,reject) => {
         const frame = document.createElement('iframe');
         frame.hidden = true;
         frame.sandbox = 'allow-scripts';
@@ -26,7 +27,7 @@ window.executeCode = async source => {
             onmessage = event => {
                 if(event.source!==parent) return;
                 onmessage=null;
-                const {files,source}=event.data;
+                const {files,ruleJson,source}=event.data;
                 const js = code => URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
                 const urls = {};
                 // Blob URLs cannot resolve relative paths. Supply a virtual base for the SDK loader.
@@ -34,20 +35,24 @@ window.executeCode = async source => {
                     new TextDecoder().decode(files[name]).replaceAll('import.meta.url', JSON.stringify('https://runner.invalid/'+name)));
                 const worker = new Worker(js('('+bootstrap.toString()+')()'));
                 let timer;
-                function finish(value){
+                function finish(value,error=false){
                     worker.terminate();
                     clearTimeout(timer);
-                    parent.postMessage(String(value).slice(0,8192),'*');
+                    parent.postMessage({error,value:String(value).slice(0,8192)},'*');
                 }
-                worker.onerror = e => finish('Worker: '+e.message);
+                worker.onerror = e => finish(e.message||'Worker failed',true);
+                worker.onmessageerror = ()=>finish('Worker message failed',true);
                 worker.onmessage = ({data}) => {
                     if(data?.ready && !timer) timer=setTimeout(()=>finish('Время истекло'),5000);
-                    else if(typeof data?.value==='string') finish(data.value);
+                    else if(typeof data?.value==='string') finish(data.value,data.error===true);
+                    else finish('Invalid worker result',true);
                 };
-                worker.postMessage({files,source,urls});
+                worker.postMessage({files,ruleJson,source,urls});
                 async function bootstrap(){
-                    onmessage = async ({data:{files,urls,source}}) => {
+                    onmessage = async ({data}) => {
                         try {
+                            const {files,urls,source,ruleJson}=data;
+                            if(typeof ruleJson!=='string')throw Error('Missing ruleJson');
                             // The SDK recognizes a standalone worker only if onmessage is unset at import.
                             self.onmessage=null;
                             const {dotnet} = await import(urls["dotnet.js"]);
@@ -59,23 +64,33 @@ window.executeCode = async source => {
                             }).create();
                             const api = await runtime.getAssemblyExports('CSharpLingo.Runner.dll');
                             postMessage({ready:true});
-                            postMessage({value:api.Runner.Run(source)});
-                        }catch(e){postMessage({value:String(e)+' '+e?.stack})}
+                            postMessage({value:api.Runner.Run(source,ruleJson)});
+                        }catch(e){postMessage({error:true,value:String(e)+' '+e?.stack})}
                     };
                 }
             };
         }
         frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'"><script>(${isolated.toString()})()</script>`;
-        function finish(value){
+        function finish(value,error=false){
             clearTimeout(limit);
             window.removeEventListener('message',receive);
             frame.remove();
-            resolve(value);
+            if(error)reject(new Error(value));else resolve(value);
         }
-        function receive(e){if(e.origin==='null' && e.source===frame.contentWindow && typeof e.data==='string') finish(e.data)}
-        const limit=setTimeout(()=>finish('Тайм-аут запуска'),30000);
+        function receive(e){if(e.origin==='null' && e.source===frame.contentWindow && typeof e.data?.value==='string' && typeof e.data.error==='boolean') finish(e.data.value,e.data.error)}
+        const limit=setTimeout(()=>finish('Тайм-аут запуска',true),30000);
         window.addEventListener('message', receive);
-        frame.onload=()=>frame.contentWindow.postMessage({files,source},'*');
+        frame.onload=()=>frame.contentWindow.postMessage({files,ruleJson,source},'*');
         document.body.append(frame);
     });
 };
+
+// A stale, string-only runner must never be treated as the lesson checker.
+window.checkLessonCode=async (source,rule=null)=>{
+    try {return await runWorker(source,rule);}
+    catch(error){
+        console.error('CSharpLingo Runner',error);
+        throw error;
+    }
+};
+window.executeCode=window.checkLessonCode;

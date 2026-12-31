@@ -13,7 +13,7 @@ const assert=require('node:assert/strict');
  await page.route('**/probe.js',route=>{externalRequests++;return route.fulfill({contentType:'text/javascript',body:'export default 1'})});
  page.on('response',r=>{if(r.status()>=400)failures.push(r.url())});
  // Inject a JS probe only in this test, in the same worker as the runtime.
- await page.route('**/runner.js',async route=>{
+ await page.route('**/runner.js*',async route=>{
    const response=await route.fetch();
    const body=(await response.text()).replace('self.onmessage=null;',`
       const blocked=async op=>{try{await op();return true}catch{return false}};
@@ -42,7 +42,7 @@ const assert=require('node:assert/strict');
       return;`);
    await route.fulfill({response,body});
  });
- await page.goto(base);
+ await page.goto(base+'compiler/');
  await page.evaluate(()=>{
    window.received=false;
    const channel=new BroadcastChannel('probe');
